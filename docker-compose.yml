@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16
+    container_name: churn-db
+    environment:
+      POSTGRES_USER: churn
+      POSTGRES_PASSWORD: churn
+      POSTGRES_DB: churn
+    ports:
+      - "5436:5432"        # 5436 on host, 5432 inside compose network
+    volumes:
+      - churn_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U churn -d churn"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: churn-api-compose
+    environment:
+      DATABASE_URL: postgresql+psycopg2://churn:churn@db:5432/churn
+      API_KEYS: dev-key-123,dev-key-456
+      RATE_LIMIT_PER_MINUTE: "60"
+    ports:
+      - "8001:8000"        # 8001 on host to avoid clashing with your dev uvicorn on 8000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  churn_pgdata:
